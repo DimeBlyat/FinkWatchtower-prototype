@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  <h2>Додели на аналитичар</h2>
+  <form method="post">
+    <label>Аналитичар
+      <select name="analyst_id" required>
+        <option value="">-- изберете --</option>
+        {% for a in analysts %}<option value="{{ a.user_id }}">{{ a.first_name }} {{ a.last_name }} – отворени инциденти: {{ a.open_incidents }}</option>{% endfor %}
+      </select>
+    </label>
+    <button>Додели</button>
+  </form>
+</section>
+{% include "_incident.html" %}
+{% endblock %}

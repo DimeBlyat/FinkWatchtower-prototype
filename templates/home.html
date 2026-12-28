@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Добредојдовте, {{ g.user.first_name }}</h1>
+<div class="actions">
+  <a class="button" href="{{ url_for('report_incident') }}">Пријави инцидент</a>
+  {% if g.user.role == ROLE_MANAGER %}<a class="button" href="{{ url_for('assign_list') }}">Недоделени инциденти</a>{% endif %}
+  {% if g.user.role == ROLE_ANALYST %}<a class="button" href="{{ url_for('investigate_list') }}">Инциденти доделени на мене</a>{% endif %}
+</div>
+<section class="card">
+  <h2>Непрочитани известувања</h2>
+  {% if notifications %}
+  <ul class="list">
+    {% for n in notifications %}
+    <li><a href="{{ url_for('open_notification', notification_id=n.notification_id) }}">{{ n.message }}</a>
+      <span class="muted">{{ n.created_at|dt }}</span></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted">Немате нови известувања.</p>{% endif %}
+</section>
+{% endblock %}

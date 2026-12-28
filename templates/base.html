@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="mk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}FinkWatchtower{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <a class="brand" href="{{ url_for('home') }}">FinkWatchtower</a>
+  {% if g.user %}
+  <nav>
+    <a href="{{ url_for('home') }}">Почетна</a>
+    <a href="{{ url_for('report_incident') }}">Пријави инцидент</a>
+    <a href="{{ url_for('my_reports') }}">Мои пријави</a>
+    {% if g.user.role == ROLE_MANAGER %}<a href="{{ url_for('assign_list') }}">Доделување</a>{% endif %}
+    {% if g.user.role == ROLE_ANALYST %}<a href="{{ url_for('investigate_list') }}">Мои инциденти</a>{% endif %}
+  </nav>
+  <div class="who">{{ g.user.first_name }} {{ g.user.last_name }} <span>({{ g.user.role }})</span>
+    <a href="{{ url_for('logout') }}">Одјава</a></div>
+  {% endif %}
+</header>
+<main>
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+  <p class="flash {{ category }}">{{ message }}</p>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

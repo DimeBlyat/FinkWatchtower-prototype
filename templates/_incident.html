@@ -1,0 +1,54 @@
+<section class="card">
+  <h1>#{{ incident.incident_id }} {{ incident.title }}</h1>
+  <p>{{ incident.description }}</p>
+  <dl class="facts">
+    <dt>Тип</dt><dd>{{ incident.incident_type }}</dd>
+    <dt>Сериозност</dt><dd><span class="badge sev-{{ incident.severity }}">{{ SEVERITY[incident.severity] }}</span></dd>
+    <dt>Статус</dt><dd><span class="badge st-{{ incident.status }}">{{ STATUS[incident.status] }}</span></dd>
+    <dt>Пријавил</dt><dd>{{ incident.reporter }}, {{ incident.reported_at|dt }}</dd>
+    <dt>Аналитичар</dt><dd>{{ incident.assignee or '–' }}</dd>
+  </dl>
+</section>
+<section class="card">
+  <h2>Засегнати средства</h2>
+  <table>
+    <tr><th>Средство</th><th>Тип</th><th>Влијание</th><th>Откриено</th><th>Опоравено</th></tr>
+    {% for p in impacts %}
+    <tr><td>{{ p.asset }}</td><td>{{ p.asset_type }}</td><td>{{ SEVERITY[p.impact_level] }}</td>
+        <td>{{ p.detected_at|dt }}</td><td>{{ p.recovered_at|dt or '–' }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+<section class="card">
+  <h2>Активности</h2>
+  {% if activities %}
+  <table>
+    <tr><th>Време</th><th>Корисник</th><th>Активност</th></tr>
+    {% for a in activities %}
+    <tr><td>{{ a.occurred_at|dt }}</td><td>{{ a.performed_by }}</td><td>
+      {% if a.kind == 'status' %}Промена на статус: {{ STATUS[a.old_status] }} → {{ STATUS[a.new_status] }}
+      {% elif a.kind == 'step' %}Чекор на истрага: {{ a.step }}
+      {% elif a.kind == 'comment' %}Коментар: {{ a.comment }}
+      {% else %}Доказ ({{ EVIDENCE_TYPES[a.evidence_type] }}): {{ a.evidence or '' }}{% endif %}
+    </td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">Сè уште нема активности.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Индикатори на компромитација</h2>
+  {% if indicators %}
+  <table>
+    <tr><th>Вредност</th><th>Тип</th><th>Средство</th><th>Забележан</th>{% if related is defined %}<th>Забележан и во</th>{% endif %}</tr>
+    {% for i in indicators %}
+    <tr><td><code>{{ i.value }}</code></td><td>{{ INDICATOR_TYPES[i.indicator_type] }}</td><td>{{ i.asset }}</td><td>{{ i.observed_at|dt }}</td>
+      {% if related is defined %}<td>
+        {% for r in related.get(i.indicator_id, []) %}
+        <div>#{{ r.incident_id }} {{ r.title }} <span class="muted">({{ STATUS[r.status] }})</span></div>
+        {% else %}<span class="muted">Нема други инциденти</span>{% endfor %}
+      </td>{% endif %}
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">Нема евидентирани индикатори.</p>{% endif %}
+</section>

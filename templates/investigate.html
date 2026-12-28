@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+{% if incident.status == 'assigned' %}
+<section class="card narrow">
+  <h2>Истрага</h2>
+  <p>Инцидентот ви е доделен. Започнете ја истрагата за да внесувате чекори, докази и индикатори.</p>
+  <form method="post" action="{{ url_for('start_investigation', incident_id=incident.incident_id) }}">
+    <button>Започни истрага</button>
+  </form>
+</section>
+{% elif incident.status == 'in_progress' %}
+<div class="grid">
+  <section class="card">
+    <h2>Нов чекор на истрага</h2>
+    <form method="post" action="{{ url_for('add_step', incident_id=incident.incident_id) }}">
+      <label>Опис <textarea name="description" rows="3" required></textarea></label>
+      <button>Зачувај чекор</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Нов доказ</h2>
+    <form method="post" action="{{ url_for('add_evidence', incident_id=incident.incident_id) }}">
+      <label>Тип на доказ
+        <select name="evidence_type" required>
+          <option value="">-- изберете --</option>
+          {% for key, name in EVIDENCE_TYPES.items() %}<option value="{{ key }}">{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Опис <input name="description"></label>
+      <button>Зачувај доказ</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Нов индикатор</h2>
+    {% if impacts %}
+    <form method="post" action="{{ url_for('add_indicator', incident_id=incident.incident_id) }}">
+      <label>Забележан на средство
+        <select name="asset_id" required>
+          {% for i in impacts %}<option value="{{ i.asset_id }}">{{ i.asset }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Тип
+        <select name="indicator_type" required>
+          <option value="">-- изберете --</option>
+          {% for key, name in INDICATOR_TYPES.items() %}<option value="{{ key }}">{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Вредност <input name="value" placeholder="на пр. 203.0.113.45" required></label>
+      <button>Зачувај индикатор</button>
+    </form>
+    {% else %}<p class="muted">Инцидентот нема засегнато средство.</p>{% endif %}
+  </section>
+</div>
+{% endif %}
+{% include "_incident.html" %}
+{% endblock %}

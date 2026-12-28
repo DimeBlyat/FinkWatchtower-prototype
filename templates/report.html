@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  <h1>Пријави инцидент</h1>
+  <form method="post">
+    <label>Наслов <input name="title" value="{{ form.get('title', '') }}" required></label>
+    <label>Опис <textarea name="description" rows="4" required>{{ form.get('description', '') }}</textarea></label>
+    <label>Тип на инцидент
+      <select name="type_id" required>
+        <option value="">-- изберете --</option>
+        {% for t in types %}<option value="{{ t.type_id }}" {% if form.get('type_id') == t.type_id|string %}selected{% endif %}>{{ t.name }} – {{ t.description }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Сериозност
+      <select name="severity" required>
+        <option value="">-- изберете --</option>
+        {% for key, name in SEVERITY.items() %}<option value="{{ key }}" {% if form.get('severity') == key %}selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Засегнато средство
+      <select name="asset_id" required>
+        <option value="">-- изберете --</option>
+        {% for a in assets %}<option value="{{ a.asset_id }}" {% if form.get('asset_id') == a.asset_id|string %}selected{% endif %}>{{ a.name }} ({{ a.department }})</option>{% endfor %}
+      </select>
+    </label>
+    <button>Испрати</button>
+  </form>
+</section>
+{% endblock %}

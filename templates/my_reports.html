@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Мои пријави</h1>
+<section class="card">
+  {% if incidents %}
+  <table>
+    <tr><th>Инцидент</th><th>Тип</th><th>Сериозност</th><th>Статус</th><th>Пријавен</th></tr>
+    {% for i in incidents %}
+    <tr><td><a href="{{ url_for('incident_details', incident_id=i.incident_id) }}">{{ i.title }}</a></td>
+      <td>{{ i.incident_type }}</td><td>{{ SEVERITY[i.severity] }}</td>
+      <td><span class="badge st-{{ i.status }}">{{ STATUS[i.status] }}</span></td><td>{{ i.reported_at|dt }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">Немате пријавено инциденти.</p>{% endif %}
+</section>
+{% endblock %}
