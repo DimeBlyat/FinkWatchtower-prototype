@@ -13,7 +13,7 @@
   <section class="card">
     <h2>Нов чекор на истрага</h2>
     <form method="post" action="{{ url_for('add_step', incident_id=incident.incident_id) }}">
-      <label>Опис <textarea name="description" rows="3" required></textarea></label>
+      <label>Опис <textarea name="description" rows="3" maxlength="{{ MAX_LENGTH.description }}" required></textarea></label>
       <button>Зачувај чекор</button>
     </form>
   </section>
@@ -26,7 +26,7 @@
           {% for key, name in EVIDENCE_TYPES.items() %}<option value="{{ key }}">{{ name }}</option>{% endfor %}
         </select>
       </label>
-      <label>Опис <input name="description"></label>
+      <label>Опис <input name="description" maxlength="{{ MAX_LENGTH.description }}"></label>
       <button>Зачувај доказ</button>
     </form>
   </section>
@@ -45,7 +45,7 @@
           {% for key, name in INDICATOR_TYPES.items() %}<option value="{{ key }}">{{ name }}</option>{% endfor %}
         </select>
       </label>
-      <label>Вредност <input name="value" placeholder="на пр. 203.0.113.45" required></label>
+      <label>Вредност <input name="value" placeholder="на пр. 203.0.113.45" maxlength="{{ MAX_LENGTH.indicator }}" required></label>
       <button>Зачувај индикатор</button>
     </form>
     {% else %}<p class="muted">Инцидентот нема засегнато средство.</p>{% endif %}

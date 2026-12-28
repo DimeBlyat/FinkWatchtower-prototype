@@ -99,7 +99,8 @@ JOIN observes o     ON o.asset_id = p.asset_id
 JOIN indicators ind ON ind.indicator_id = o.indicator_id
 JOIN assets a       ON a.asset_id = o.asset_id
 WHERE p.incident_id = %(incident_id)s
-  AND o.observed_at >= (SELECT i.reported_at FROM incidents i WHERE i.incident_id = p.incident_id)
+  AND o.observed_at >= p.detected_at
+  AND (p.recovered_at IS NULL OR o.observed_at <= p.recovered_at)
 GROUP BY ind.indicator_id, ind.value, ind.indicator_type, a.name
 ORDER BY observed_at
 """
@@ -259,6 +260,10 @@ JOIN observes o2      ON o2.indicator_id = ind.indicator_id
 JOIN asset_impacts p2 ON p2.asset_id = o2.asset_id
 JOIN incidents other  ON other.incident_id = p2.incident_id
 WHERE p.incident_id = %(incident_id)s
+  AND o.observed_at >= p.detected_at
+  AND (p.recovered_at IS NULL OR o.observed_at <= p.recovered_at)
+  AND o2.observed_at >= p2.detected_at
+  AND (p2.recovered_at IS NULL OR o2.observed_at <= p2.recovered_at)
   AND other.incident_id <> %(incident_id)s
 ORDER BY other.reported_at
 """

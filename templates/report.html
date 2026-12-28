@@ -3,8 +3,8 @@
 <section class="card narrow">
   <h1>Пријави инцидент</h1>
   <form method="post">
-    <label>Наслов <input name="title" value="{{ form.get('title', '') }}" required></label>
-    <label>Опис <textarea name="description" rows="4" required>{{ form.get('description', '') }}</textarea></label>
+    <label>Наслов <input name="title" value="{{ form.get('title', '') }}" maxlength="{{ MAX_LENGTH.title }}" required></label>
+    <label>Опис <textarea name="description" rows="4" maxlength="{{ MAX_LENGTH.description }}" required>{{ form.get('description', '') }}</textarea></label>
     <label>Тип на инцидент
       <select name="type_id" required>
         <option value="">-- изберете --</option>

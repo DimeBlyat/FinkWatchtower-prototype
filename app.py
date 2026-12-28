@@ -10,6 +10,7 @@ Run with:  python app.py   and open http://127.0.0.1:5000
 import os
 from functools import wraps
 
+import psycopg
 from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
 
 import queries as q
@@ -29,16 +30,38 @@ STATUS = {"new": "Нов", "assigned": "Доделен", "in_progress": "Во и
 EVIDENCE_TYPES = {"screenshot": "Слика од екран", "log": "Лог", "file": "Датотека", "email": "Е-пошта"}
 INDICATOR_TYPES = {"ip": "IP адреса", "domain": "Домен", "url": "URL", "hash": "Хеш", "email": "Е-пошта"}
 
+# Longest text each column accepts (see sql/schema_creation.sql).
+MAX_LENGTH = {"title": 200, "description": 1000, "indicator": 500}
+
 
 @app.context_processor
 def labels():
-    return dict(SEVERITY=SEVERITY, STATUS=STATUS, EVIDENCE_TYPES=EVIDENCE_TYPES,
+    return dict(MAX_LENGTH=MAX_LENGTH, SEVERITY=SEVERITY, STATUS=STATUS, EVIDENCE_TYPES=EVIDENCE_TYPES,
                 INDICATOR_TYPES=INDICATOR_TYPES, ROLE_ANALYST=ROLE_ANALYST, ROLE_MANAGER=ROLE_MANAGER)
 
 
 @app.template_filter("dt")
 def format_datetime(value):
     return value.strftime("%d.%m.%Y %H:%M") if value else ""
+
+
+def clean_text(name):
+    """Text from the form: one character per line break (as maxlength counts it), no NUL characters."""
+    return request.form.get(name, "").replace("\r\n", "\n").replace("\x00", "").strip()
+
+
+def too_long(value, field):
+    """Show a message and return True if the text does not fit in its column."""
+    if len(value) <= MAX_LENGTH[field]:
+        return False
+    flash(f"Текстот е предолг: дозволени се најмногу {MAX_LENGTH[field]} знаци.", "error")
+    return True
+
+
+@app.errorhandler(psycopg.OperationalError)
+def database_unavailable(error):
+    app.logger.error("Database error: %s", error)
+    return render_template("db_error.html"), 503
 
 
 # ---------- login ----------
@@ -144,8 +167,8 @@ def report_incident():
     assets = query(q.UC003_ASSETS)
     form = request.form
     if request.method == "POST":
-        title = form.get("title", "").strip()
-        description = form.get("description", "").strip()
+        title = clean_text("title")
+        description = clean_text("description")
         severity = form.get("severity")
         type_id = form.get("type_id", type=int)
         asset_id = form.get("asset_id", type=int)
@@ -153,7 +176,7 @@ def report_incident():
                 or type_id not in {t["type_id"] for t in types}
                 or asset_id not in {a["asset_id"] for a in assets}):
             flash("Пополнете ги сите полиња.", "error")
-        else:
+        elif not too_long(title, "title") and not too_long(description, "description"):
             conn = get_conn()
             with conn.transaction(), conn.cursor() as cur:
                 cur.execute(q.UC003_INSERT_INCIDENT, {
@@ -252,10 +275,10 @@ def require_in_progress(incident_id):
 @login_required(ROLE_ANALYST)
 def add_step(incident_id):
     require_in_progress(incident_id)
-    description = request.form.get("description", "").strip()
+    description = clean_text("description")
     if not description:
         flash("Опишете го чекорот.", "error")
-    else:
+    elif not too_long(description, "description"):
         conn = get_conn()
         with conn.transaction(), conn.cursor() as cur:
             activity_id = add_activity(cur, incident_id)
@@ -269,14 +292,14 @@ def add_step(incident_id):
 def add_evidence(incident_id):
     require_in_progress(incident_id)
     evidence_type = request.form.get("evidence_type")
-    description = request.form.get("description", "").strip() or None
+    description = clean_text("description")
     if evidence_type not in EVIDENCE_TYPES:
         flash("Изберете тип на доказ.", "error")
-    else:
+    elif not too_long(description, "description"):
         conn = get_conn()
         with conn.transaction(), conn.cursor() as cur:
             activity_id = add_activity(cur, incident_id)
-            cur.execute(q.UC007_ADD_EVIDENCE, {"incident_id": incident_id, "activity_id": activity_id, "evidence_type": evidence_type, "description": description})
+            cur.execute(q.UC007_ADD_EVIDENCE, {"incident_id": incident_id, "activity_id": activity_id, "evidence_type": evidence_type, "description": description or None})
         flash("Доказот е зачуван.", "ok")
     return redirect(url_for("investigate", incident_id=incident_id))
 
@@ -288,11 +311,11 @@ def add_indicator(incident_id):
     assets = {i["asset_id"] for i in query(q.INCIDENT_IMPACTS, {"incident_id": incident_id})}
     asset_id = request.form.get("asset_id", type=int)
     indicator_type = request.form.get("indicator_type")
-    value = request.form.get("value", "").strip()
+    value = clean_text("value")
     if (asset_id not in assets
             or indicator_type not in INDICATOR_TYPES or not value):
         flash("Изберете средство, тип и внесете вредност.", "error")
-    else:
+    elif not too_long(value, "indicator"):
         conn = get_conn()
         with conn.transaction(), conn.cursor() as cur:
             cur.execute(q.UC007_SAVE_INDICATOR, {"value": value, "indicator_type": indicator_type})
